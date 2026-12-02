@@ -229,5 +229,66 @@ class TestSecurityAndIntegrity(unittest.TestCase):
         self.assertEqual([i for i in issues_neg if i[1] == "W-SEC-05"], [])
 
 
+class TestReservedStructuralBasenames(unittest.TestCase):
+    def setUp(self):
+        self.tmp = tempfile.TemporaryDirectory(prefix="ep-basename-")
+        self.pack_dir = Path(self.tmp.name) / "person-pack"
+        self.pack_dir.mkdir()
+        (self.pack_dir / "manifest.yaml").write_text(
+            "\n".join([
+                "name: Person Pack",
+                "slug: person-pack",
+                "type: person",
+                "version: \"0.1.0\"",
+                "description: Test pack",
+                "entry_point: overview.md",
+                "schema_version: \"4.3\"",
+                "",
+            ]),
+            encoding="utf-8",
+        )
+        (self.pack_dir / "overview.md").write_text("# Overview\n", encoding="utf-8")
+        for d in ("stories", "meta"):
+            (self.pack_dir / d).mkdir()
+            (self.pack_dir / d / "_index.md").write_text(f"# {d}\n", encoding="utf-8")
+        # Required reserved file, un-prefixed basename changelog.md
+        (self.pack_dir / "meta" / "changelog.md").write_text("# Changelog\n", encoding="utf-8")
+        (self.pack_dir / "meta" / "meta-source-coverage.md").write_text("# Coverage\n", encoding="utf-8")
+        (self.pack_dir / "stories" / "story-one.md").write_text("# Story one\n", encoding="utf-8")
+
+    def tearDown(self):
+        self.tmp.cleanup()
+
+    def _issues(self, extra_files=None):
+        if extra_files:
+            for rel, body in extra_files:
+                path = self.pack_dir / rel
+                path.parent.mkdir(parents=True, exist_ok=True)
+                path.write_text(body, encoding="utf-8")
+        v = ep_validate.Validator(str(self.pack_dir))
+        return v.validate()
+
+    def test_reserved_structural_files_exempt_from_unique_basename_and_prefix(self):
+        issues = self._issues()
+        cats = [(sev, cat, f) for sev, cat, f, _msg in issues]
+        basename_or_prefix = [i for i in cats if i[1] in ("duplicate-basename", "missing-prefix")]
+        self.assertEqual(basename_or_prefix, [])
+
+    def test_duplicate_non_reserved_basenames_still_error(self):
+        issues = self._issues(extra_files=[
+            ("stories/story-dup.md", "# Dup A\n"),
+            ("meta/story-dup.md", "# Dup B\n"),
+        ])
+        dups = [i for i in issues if i[1] == "duplicate-basename"]
+        self.assertTrue(dups, msg=f"expected duplicate-basename, got {issues}")
+
+    def test_unprefixed_non_reserved_meta_file_still_errors(self):
+        issues = self._issues(extra_files=[
+            ("meta/sources.md", "# Sources\n"),
+        ])
+        prefixes = [i for i in issues if i[1] == "missing-prefix" and i[2].replace("\\", "/").endswith("meta/sources.md")]
+        self.assertTrue(prefixes, msg=f"expected missing-prefix for meta/sources.md, got {issues}")
+
+
 if __name__ == "__main__":
     unittest.main()

@@ -278,14 +278,14 @@ Standard prefixes for person packs:
 | `conversations/` | `conv-` | `conv-apollo-launch.md` |
 | `mind/` | `mind-` | `mind-epistemology.md` |
 | `facts/` | `facts-` | `facts-timeline.md` |
-| `meta/` | `meta-` | `meta-changelog.md` |
+| `meta/` | `meta-` | `meta-source-coverage.md` |
 | `relationships/` | `rel-` | `rel-people.md` |
 | `presentation/` | `pres-` | `pres-modes.md` |
 
 
 For other pack types (product, process, etc.), define prefixes in the pack's `manifest.yaml` under `file_prefixes`. Choose short (3–5 char) abbreviations that reflect content type.
 
-**Exceptions:** Root-level structural files (`README.md`, `SCHEMA.md`, `STATUS.md`, `glossary.md`, `overview.md`) and `_index.md` directory indexes are exempt — they are already unique by convention.
+**Exceptions:** Root-level structural files (`README.md`, `SCHEMA.md`, `STATUS.md`, `glossary.md`, `overview.md`) are exempt — they are already unique by convention. Reserved structural files — `_index.md` directory indexes and the required `meta/changelog.md` — are also exempt from the unique-basename rule and from the directory prefix convention. Multiple `_index.md` files are expected (one per content directory). `meta/changelog.md` keeps that exact basename even though other files in `meta/` use the `meta-` prefix.
 
 The EP CLI validator (when available) will enforce this rule and flag any duplicate basenames at pack validation time.
 
@@ -1359,7 +1359,7 @@ mcp:
 
 ## Content Changelog
 
-Every pack should maintain a `meta/changelog.md` — an append-only log of what content was added, updated, or removed, when, and from what source. This is the pack's provenance record.
+Every pack should maintain a `meta/changelog.md` — an append-only log of what content was added, updated, or removed, when, and from what source. This is the pack's provenance record. The reserved path `meta/changelog.md` is exempt from the unique-basename rule and the `meta-` prefix convention; see [Filename Uniqueness (Required)](#filename-uniqueness-required).
 
 ```markdown
 ## YYYY-MM-DD
@@ -1911,7 +1911,9 @@ The `canonical_statement` is the one field that may require human or LLM authori
 
 ---
 
-*Schema version: 4.2*
+*Schema version: 4.3*
+
+*Changes in 4.3 (2026-11-24, additive): pack integrity/signing (`integrity` block, `W-INT-01..02`); security lint (`W-SEC-01..05`); optional manifest `license`, `canonical_url`, and `applies_to`. Packs declaring `schema_version: "4.2"` remain valid.*
 
 *Changes in 4.2 (2026-10-20, additive): computed freshness (`age_stale`, `verified_age_days`, `expired`) distinct from index drift; volatile TTL frontmatter (`refresh`, `fetched_at`, `expires_at`) with `W-VOL-01..03`; optional `heading_path` in chunk sidecars; `mcp.skills` (Skills over MCP). Packs declaring `schema_version: "4.1"` remain valid.*
 

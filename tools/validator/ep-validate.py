@@ -63,6 +63,10 @@ INTEGRITY_SKIP_DIRS = {'.obsidian', '.git', '.ep-mcp', 'node_modules', '__pycach
 INTEGRITY_SKIP_FILES = {'manifest.yaml', '.DS_Store', 'Thumbs.db'}
 TEXT_EXTS = {'.md', '.yaml', '.yml', '.json', '.txt', '.csv'}
 SKIP_BASENAMES = {'_index.md', '_access.json', '_index.json'}
+# Reserved structural paths exempt from unique-basename and directory-prefix rules
+# (see schemas/core.md "Filename Uniqueness"). Basename exemption for _index.md
+# is already covered by SKIP_BASENAMES; this set is path-based.
+RESERVED_STRUCTURAL_PATHS = {'meta/changelog.md'}
 ROOT_EXEMPT = {
     'README.md', 'SCHEMA.md', 'STATUS.md', 'LEGACY.md',
     'glossary.md', 'overview.md', 'freshness.md',
@@ -523,8 +527,10 @@ class Validator:
                 self.files[rel] = content
                 self.fm[rel] = parse_fm(content)
                 self.bodies[rel] = strip_fm(content)
-                self.basenames[f].append(rel)
-                self.all_basenames.add(f)
+                rel_posix = rel.replace(os.sep, '/')
+                if rel_posix not in RESERVED_STRUCTURAL_PATHS:
+                    self.basenames[f].append(rel)
+                    self.all_basenames.add(f)
                 if rel_dir:
                     self.content_dirs.add(rel_dir)
 
@@ -580,6 +586,8 @@ class Validator:
             bn = os.path.basename(rel)
             rel_dir = os.path.dirname(rel).replace(os.sep, '/')
             if not rel_dir:
+                continue
+            if rel.replace(os.sep, '/') in RESERVED_STRUCTURAL_PATHS:
                 continue
             prefix = prefixes.get(rel_dir)
             if prefix is None:

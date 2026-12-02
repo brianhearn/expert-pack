@@ -203,7 +203,7 @@ The canonical compatibility matrix lives in [`schemas/schema-index.yaml`](schema
 
 | Schema | Version | What It Covers |
 |--------|---------|---------------|
-| [core.md](schemas/core.md) | 4.2 | Shared principles: MD-canonical, atomic-conceptual model, `requires:`, provenance, Reconstruct Mode, chunk sidecars, TAC, `--strict` gate, graph export, registry projections |
+| [core.md](schemas/core.md) | 4.3 | Shared principles: MD-canonical, atomic-conceptual model, `requires:`, provenance, Reconstruct Mode, chunk sidecars, TAC, `--strict` gate, graph export, registry projections |
 | [product.md](schemas/product.md) | 4.1 | Product packs: concepts, workflows, interfaces, troubleshooting, commercial, customers |
 | [person.md](schemas/person.md) | 4.1 | Person packs: stories, reflections, opinions, conversations, mind taxonomy, relationships, presentation |
 | [agent.md](schemas/agent.md) | 1.7 | Agent extension: persona, capabilities, tool access, behavioral rules |
@@ -252,7 +252,7 @@ ExpertPack/
 ├── LICENSE                  ← Apache 2.0
 │
 ├── schemas/                 ← Pack blueprints (the framework)
-│   ├── core.md              ← Shared principles (v4.2)
+│   ├── core.md              ← Shared principles (v4.3)
 │   ├── schema-index.yaml    ← Compatibility matrix (source for README table)
 │   ├── registry/            ← frontmatter, AKS, chunk-sidecar, TAC specs
 │   ├── rfcs/                ← RFC-003 Reconstruct Mode, RFC-004 sidecars, …
