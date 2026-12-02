@@ -252,7 +252,7 @@ ExpertPack/
 ├── LICENSE                  ← Apache 2.0
 │
 ├── schemas/                 ← Pack blueprints (the framework)
-│   ├── core.md              ← Shared principles (v4.2)
+│   ├── core.md              ← Shared principles (v4.3)
 │   ├── schema-index.yaml    ← Compatibility matrix (source for README table)
 │   ├── registry/            ← frontmatter, AKS, chunk-sidecar, TAC specs
 │   ├── rfcs/                ← RFC-003 Reconstruct Mode, RFC-004 sidecars, …
