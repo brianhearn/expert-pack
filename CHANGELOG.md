@@ -8,6 +8,15 @@ Schema versions use the format `core.X.Y` for core schema and `type.X.Y` for typ
 
 ## [Unreleased]
 
+## [Core 4.3] — 2026-11-24 — Pack integrity/signing, security lint, distribution metadata
+
+Additive over 4.2; packs declaring `schema_version: "4.2"` remain valid. Lands the schema work from `613a2bb` and `da51888` together with the version-header bump in `cd27fa6` (tag `core-4.3`).
+
+### Added (4.3)
+- **Pack-level integrity and signing** — optional `manifest.yaml` `integrity` block (`pack_digest`, optional signature) with validator `W-INT-01..02` and `integrity_status` (`unsigned` / `verified` / `unverifiable`). A verified signature proves only that pack bytes match the signer; it is not a claim of factual truth, and consumers must recompute embeddings from Markdown.
+- **Security lint `W-SEC-01..05`** — hidden/bidi Unicode, instruction-override and exfiltration, credential patterns, optional SkillSpector (`W-SEC-04`), and unscoped oversight-loosening directives (`W-SEC-05`).
+- **Distribution metadata** — optional manifest `license`, `canonical_url`, and `applies_to`.
+
 ## [Core 4.2] — 2026-10-20 — Freshness, volatile TTL, heading paths, Skills over MCP
 
 Additive over 4.1; packs declaring `schema_version: "4.1"` remain valid. Cuts everything previously listed under [Unreleased] (authority boundary, composite 1.2, confidence grade, TAC, RFC-003/004, strict gate, …) together with the 4.2 additions below. Runtime: [ep-mcp](https://github.com/brianhearn/ep-mcp) 0.7.0.

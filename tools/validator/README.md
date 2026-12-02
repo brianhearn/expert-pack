@@ -25,7 +25,7 @@ python3 ep-validate.py /path/to/your-pack --strict --ignore W-V41-01
 ### Default checks
 
 Structural checks run by default and set the exit code (nonzero on any ERROR):
-manifest presence/fields/type/slug/entry_point, duplicate basenames, directory
+manifest presence/fields/type/slug/entry_point, duplicate basenames (reserved structural files `_index.md` and `meta/changelog.md` are exempt), directory
 prefixes, required frontmatter fields (`title`, `type`, `tags`, `pack`),
 type↔directory consistency, `_index.md` presence, broken/path-based `related:`,
 broken `[[wikilinks]]`, markdown-vs-wikilinks, orphaned files, file size, the
