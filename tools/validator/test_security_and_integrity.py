@@ -289,6 +289,28 @@ class TestReservedStructuralBasenames(unittest.TestCase):
         prefixes = [i for i in issues if i[1] == "missing-prefix" and i[2].replace("\\", "/").endswith("meta/sources.md")]
         self.assertTrue(prefixes, msg=f"expected missing-prefix for meta/sources.md, got {issues}")
 
+    def test_links_to_reserved_meta_changelog_resolve_cleanly(self):
+        issues = self._issues(extra_files=[
+            (
+                "overview.md",
+                "---\n"
+                "title: Overview\n"
+                "type: navigation\n"
+                "tags: [overview]\n"
+                "pack: person-pack\n"
+                "related:\n"
+                "  - changelog.md\n"
+                "---\n"
+                "# Overview\n\n"
+                "See [[changelog]] for history.\n",
+            ),
+        ])
+        link_or_struct_errs = [
+            i for i in issues
+            if i[1] in ("broken-wikilink", "broken-related", "duplicate-basename", "missing-prefix")
+        ]
+        self.assertEqual(link_or_struct_errs, [], msg=f"unexpected errors: {link_or_struct_errs}")
+
 
 class TestQualityContractValidation(unittest.TestCase):
     def setUp(self):

@@ -530,7 +530,7 @@ class Validator:
                 rel_posix = rel.replace(os.sep, '/')
                 if rel_posix not in RESERVED_STRUCTURAL_PATHS:
                     self.basenames[f].append(rel)
-                    self.all_basenames.add(f)
+                self.all_basenames.add(f)
                 if rel_dir:
                     self.content_dirs.add(rel_dir)
 
