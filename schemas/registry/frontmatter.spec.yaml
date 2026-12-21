@@ -83,6 +83,21 @@ optional:
     type: string
     enum: [expert-verified, crawled, inferred]
 
+  review_status:
+    type: string
+    enum: [draft, needs-review, approved, disputed, deprecated]
+    description: >-
+      Optional editorial review state for this atom (distinct from confidence,
+      freshness, index drift, and integrity). Inherited by derived chunks;
+      missing remains unspecified and does not alter retrieval ranking.
+
+  feedback_cases:
+    type: array
+    items: string
+    description: >-
+      Optional list of accepted/redacted feedback case IDs linked to edits in
+      this atom (used for editor-approved feedback replay).
+
   concept_scope:
     type: string
     enum: [single, reference, multi, navigation]

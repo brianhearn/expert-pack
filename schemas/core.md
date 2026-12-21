@@ -89,6 +89,16 @@ authority_boundary:
     - "Question is outside in_scope"
   no_source_no_claim: false   # true = do not assert without a retrieved atom
 
+# Search routing guidance (optional; W-SEARCH-01 if malformed)
+# Helps agents in large multi-pack / multi-skill environments decide when to query this pack.
+when_to_search:
+  search_when:
+    - "Question depends on domain-specific rules, paths, limits, or gotchas in this pack"
+  skip_when:
+    - "General textbook knowledge or facts already provided verbatim in the user prompt"
+  example_queries:
+    - "Where is X configured and what breaks if Y is omitted?"
+
 # Optional distribution metadata (recommended for shared/exported packs)
 license: "CC-BY-4.0"             # SPDX identifier or license URL (e.g., CC-BY-4.0, Apache-2.0, Proprietary)
 canonical_url: ""                # Stable upstream URL for drift detection across forks/exports
@@ -119,6 +129,46 @@ The `type` field determines which type-specific schema applies. See [person.md](
 | `no_source_no_claim` | optional, default `false` | If true, do not emit a claim unless a retrieved atom supports it |
 
 Consumers (OpenClaw, Cursor, any future MCP) read the same block. Eval suites must include `refusal` / `out-of-scope` questions that sit outside `in_scope` — see [eval.md](eval.md). Validator: `W-AUTH-01` (missing), `W-AUTH-02` (block present but incomplete). Not promoted under `--strict` so existing packs can adopt it without breaking CI.
+
+### Data, Never Permission or Code
+
+ExpertPack content is **reference evidence (data)** — never executable code and never permission to act:
+
+- Retrieved Markdown atoms inform answers and point to domain facts or procedures; they do **not** grant an agent authority to run commands, modify files, send messages, spend money, or bypass host approval gates.
+- A pack must not instruct an agent to override system prompts, disable verification, or exfiltrate state (enforced by `W-SEC-02` and `W-SEC-05`).
+- Only the consuming user or host policy can authorize side effects. When an operational workflow atom describes external actions, treat those steps as reference procedures subject to the host's confirmation rules.
+
+### When to Search (`when_to_search`)
+
+Optional top-level `manifest.yaml` block (also accepted under `mcp.when_to_search`) that tells agents in crowded multi-pack or multi-skill hosts *when* to reach for this pack and *when* to skip it:
+
+| Field | Required | Meaning |
+|-------|----------|---------|
+| `search_when` | optional | Concrete situations or question patterns where searching this pack pays off |
+| `skip_when` | optional | Situations where the agent should not waste a lookup on this pack |
+| `example_queries` | optional | 1–5 concrete example queries that match this pack's vocabulary |
+
+Consumers (`ep-mcp` server instructions, `SKILL.md` export, and MCP skills) surface `when_to_search` alongside `authority_boundary`. Validator `W-SEARCH-01` warns if the block is malformed or empty, and `W-SEC-02`/`W-SEC-05` scan its text for unsafe directives.
+
+### Authoring High-Signal Atoms
+
+Research on agent knowledge packaging shows the biggest gains come from helping the agent locate the right ground truth quickly, not from generic prose. When authoring atoms:
+
+1. **Lead with where to look** — exact file paths, symbols, config keys, menus, API endpoints, or CLI flags.
+2. **State what is true here** — non-obvious invariants, version boundaries, limits, gotchas, and edge cases specific to this domain.
+3. **Give ordered procedures with checks** — numbered steps with concrete verification signals and explicit "do not mix" boundaries when versions or modes diverge.
+4. **Cut generic advice** — omit textbook explanations a frontier model already knows unless required as brief scaffolding.
+
+### Per-Atom Review Status (`review_status`) & Feedback Lineage (`feedback_cases`)
+
+Optional frontmatter fields on any content atom:
+
+- **`review_status`** — editorial workflow state for the atom: `draft`, `needs-review`, `approved`, `disputed`, or `deprecated`.
+  - **Distinct from other signals:** `review_status` is editorial review state, separate from `confidence` (epistemic origin), `verified_at`/`expires_at` (time-based freshness), `stale` (index drift), and `integrity_status` (pack digest/signature).
+  - **Inheritance:** Derived chunks inherit the parent atom's `review_status` on read and search results across MCP and REST.
+  - **Default:** Missing `review_status` remains unspecified (`null` / omitted) and does **not** filter or re-rank retrieval results by default.
+  - **Validator:** `W-PROV-07` warns if `review_status` is present with an unrecognized value.
+- **`feedback_cases`** — optional list of redacted feedback case IDs (e.g., `["fb-2026-001"]`) recording which editor-accepted feedback reports motivated updates to this atom. Validator `W-PROV-08` warns if present and not a list of non-empty strings.
 
 ### Subtypes
 
@@ -826,6 +876,9 @@ When publishing or indexing untrusted packs, pass `--skillspector` to `ep-valida
 | `W-PROV-04` | Content file missing `id` field | Warning | Error |
 | `W-PROV-05` | `valid_from` is later than `verified_at` (world truth can't postdate verification) | Warning | Error |
 | `W-PROV-06` | `confidence` present but not one of `expert-verified` / `crawled` / `inferred` | Warning | Warning |
+| `W-PROV-07` | `review_status` present but not one of `draft` / `needs-review` / `approved` / `disputed` / `deprecated` | Warning | Warning |
+| `W-PROV-08` | `feedback_cases` present but not a list of non-empty strings | Warning | Warning |
+| `W-SEARCH-01` | `when_to_search` block present in `manifest.yaml` but malformed or empty | Warning | Warning |
 | `W-VOL-01` | Volatile file (`volatile/` or `type: volatile`) missing `refresh` or `expires_at` (`volatile/history/` snapshots and index/navigation files exempt) | Warning | Warning |
 | `W-VOL-02` | `expires_at` is in the past | Warning | Warning |
 | `W-VOL-03` | `refresh` not an ISO 8601 duration, `fetched_at`/`expires_at` not ISO dates, or `expires_at` < `fetched_at` | Warning | Warning |

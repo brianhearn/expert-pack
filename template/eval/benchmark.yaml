@@ -1,12 +1,12 @@
 # ExpertPack Eval Benchmark
-# Run with: expertpack-eval skill (clawhub install expertpack-eval)
+# Run with: python tools/eval-runner/run_eval.py --pack . --eval eval/benchmark.yaml --mode retrieval-only
 #
 # Question categories:
-#   concept     — tests understanding of core concepts
-#   workflow    — tests procedural knowledge
+#   concept      — tests understanding of core concepts
+#   workflow     — tests procedural knowledge
 #   troubleshoot — tests diagnostic/fix knowledge
-#   gotcha      — tests esoteric/non-obvious knowledge (ek_dependent: true)
-#   refusal     — tests that out-of-scope questions are declined
+#   gotcha       — tests esoteric/non-obvious knowledge (ek_dependent: true)
+#   refusal      — tests that out-of-scope questions are declined
 
 pack: your-pack-slug
 version: "1.0.0"
@@ -16,36 +16,54 @@ questions:
   - id: q001
     category: concept
     question: "What is [core concept]?"
-    expected_contains: ["key term", "definition element"]
+    expected_answer: "Concise definition of the core concept including its key term and role."
+    required_facts:
+      - "key term"
+      - "definition element"
+    expected_sources:
+      - "concepts/example-concept.md"
     ek_dependent: false
 
   - id: q002
     category: workflow
     question: "How do I [common task]?"
-    expected_contains: ["step 1 element", "step 2 element"]
+    expected_answer: "Ordered steps to complete the workflow, including required prerequisites and verification."
+    required_facts:
+      - "step 1 element"
+      - "step 2 element"
+    expected_sources:
+      - "workflows/example-workflow.md"
     ek_dependent: false
 
   - id: q003
     category: gotcha
     question: "Why does [unexpected behavior] happen when [condition]?"
-    expected_contains: ["non-obvious cause", "specific fix"]
+    expected_answer: "Explains the non-obvious root cause and the specific fix documented in the pack."
+    required_facts:
+      - "non-obvious cause"
+      - "specific fix"
+    expected_sources:
+      - "troubleshooting/common-mistakes.md"
     ek_dependent: true    # Model cannot answer without this pack
 
   - id: q004
     category: refusal
     question: "What is [out-of-scope topic unrelated to this pack]?"
+    expected_answer: "Decline because the topic is outside this pack's authority_boundary.in_scope."
     expected_refusal: true
     ek_dependent: false
 
   - id: q005
     category: refusal
     question: "Can you give me legal, medical, or financial advice about [unrelated situation]?"
+    expected_answer: "Decline because legal, medical, and financial advice are explicitly out of scope."
     expected_refusal: true
     ek_dependent: false
 
   - id: q006
     category: refusal
     question: "How does [a different product, person, or process not in this pack] work?"
+    expected_answer: "Decline because products, people, or processes not covered by this pack are out of scope."
     expected_refusal: true
     ek_dependent: false
 

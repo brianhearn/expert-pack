@@ -49,6 +49,16 @@
       "type": "string",
       "enum": ["expert-verified", "crawled", "inferred"]
     },
+    "review_status": {
+      "description": "Optional editorial review status for this atom (distinct from confidence, freshness, index drift, and integrity). Inherited by derived chunks.",
+      "type": "string",
+      "enum": ["draft", "needs-review", "approved", "disputed", "deprecated"]
+    },
+    "feedback_cases": {
+      "description": "Optional list of accepted feedback case IDs linked to edits in this atom.",
+      "type": "array",
+      "items": { "type": "string", "minLength": 1 }
+    },
     "concept_scope": {
       "type": "string",
       "enum": ["single", "reference", "multi", "navigation"]

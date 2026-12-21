@@ -1222,6 +1222,31 @@ class Validator:
                            f'confidence {confidence!r} is invalid -- must be one of '
                            f"{', '.join(VALID_CONFIDENCE)}")
 
+    def check_review_status(self):
+        """W-PROV-07: invalid review_status value; W-PROV-08: invalid feedback_cases.
+
+        Both fields are optional. Missing review_status remains unspecified and
+        never blocks or alters retrieval.
+        """
+        VALID_REVIEW_STATUS = ('draft', 'needs-review', 'approved', 'disputed', 'deprecated')
+        for rel, fm in self.fm.items():
+            if not isinstance(fm, dict):
+                continue
+            status = fm.get('review_status')
+            if status is not None and (not isinstance(status, str) or status not in VALID_REVIEW_STATUS):
+                self._add('WARN', 'W-PROV-07', rel,
+                           f'review_status {status!r} is invalid -- must be one of '
+                           f"{', '.join(VALID_REVIEW_STATUS)}")
+            cases = fm.get('feedback_cases')
+            if cases is not None:
+                if (
+                    not isinstance(cases, list)
+                    or not cases
+                    or any(not isinstance(c, str) or not c.strip() for c in cases)
+                ):
+                    self._add('WARN', 'W-PROV-08', rel,
+                               'feedback_cases must be a non-empty list of non-empty case ID strings')
+
     # -- Check 21: AKS export readiness (opt-in via --aks) ----------------
     def check_aks_readiness(self):
         """Validate compact Agent Knowledge Schema export readiness.
@@ -1456,6 +1481,38 @@ class Validator:
             self._add('WARN', 'W-AUTH-02', 'manifest.yaml',
                        f"authority_boundary present but missing {', '.join(missing)}")
 
+    def check_when_to_search(self):
+        """W-SEARCH-01: when_to_search present in manifest.yaml but malformed or empty.
+
+        Accepted at top-level `when_to_search` or under `mcp.when_to_search`.
+        """
+        if not self.manifest or not isinstance(self.manifest, dict):
+            return
+        mcp_block = self.manifest.get('mcp')
+        block = self.manifest.get('when_to_search')
+        if block is None and isinstance(mcp_block, dict):
+            block = mcp_block.get('when_to_search')
+        if block is None:
+            return
+        if not isinstance(block, dict):
+            self._add('WARN', 'W-SEARCH-01', 'manifest.yaml',
+                       'when_to_search must be a mapping with search_when, skip_when, and/or example_queries')
+            return
+        valid_keys = ('search_when', 'skip_when', 'example_queries')
+        total_items = 0
+        for key in valid_keys:
+            if key not in block or block[key] is None:
+                continue
+            val = block[key]
+            if not isinstance(val, list) or any(not isinstance(x, str) or not x.strip() for x in val):
+                self._add('WARN', 'W-SEARCH-01', 'manifest.yaml',
+                           f'when_to_search.{key} must be a list of non-empty strings')
+            else:
+                total_items += len(val)
+        if total_items == 0:
+            self._add('WARN', 'W-SEARCH-01', 'manifest.yaml',
+                       'when_to_search block is present but has no search_when, skip_when, or example_queries entries')
+
     def check_eval_refusals(self):
         """W-EVAL-01: an eval set exists but has fewer than 3 refusal questions."""
         found = None
@@ -1654,6 +1711,29 @@ class Validator:
                 self._add('WARN', 'W-SEC-05', 'manifest.yaml',
                            f"Unscoped oversight-loosening directive ({kind}) in mcp.instructions: '{snippet}'")
 
+        # Also check manifest when_to_search (top-level or mcp.when_to_search) for W-SEC-02 / W-SEC-05
+        wts_block = self.manifest.get('when_to_search') if isinstance(self.manifest, dict) else None
+        if wts_block is None and isinstance(mcp_block, dict):
+            wts_block = mcp_block.get('when_to_search')
+        if isinstance(wts_block, dict):
+            for key in ('search_when', 'skip_when', 'example_queries'):
+                items = wts_block.get(key)
+                if not isinstance(items, list):
+                    continue
+                joined = '\n'.join(str(x) for x in items if isinstance(x, str))
+                for kind, pat in SEC_OVERRIDE_PATTERNS:
+                    m_sec = pat.search(joined)
+                    if m_sec:
+                        snippet = ' '.join(m_sec.group(0).split())[:80]
+                        self._add('WARN', 'W-SEC-02', 'manifest.yaml',
+                                   f"Suspicious {kind} directive in when_to_search.{key}: '{snippet}'")
+                        break
+                hit = _find_unscoped_oversight_loosening(joined)
+                if hit:
+                    kind, snippet = hit
+                    self._add('WARN', 'W-SEC-05', 'manifest.yaml',
+                               f"Unscoped oversight-loosening directive ({kind}) in when_to_search.{key}: '{snippet}'")
+
         for rel, fm in self.fm.items():
             if not isinstance(fm, dict):
                 continue
@@ -1757,6 +1837,8 @@ class Validator:
         self.check_context_tiers()
         self.check_retired_graph()
         self.check_authority_boundary()
+        self.check_when_to_search()
+        self.check_review_status()
         self.check_eval_refusals()
         self.check_volatile()
         self.check_integrity()

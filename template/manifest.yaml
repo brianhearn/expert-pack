@@ -58,6 +58,16 @@ authority_boundary:
     - "Question is outside in_scope"
   no_source_no_claim: false
 
+# ── Search routing guidance (optional) ────────────────────────────────────────
+# Helps agents in multi-pack environments know when to query or skip this pack.
+when_to_search:
+  search_when:
+    - "Question asks about domain-specific rules, paths, workflows, or gotchas covered by this pack"
+  skip_when:
+    - "General background knowledge or details already provided in the user prompt"
+  example_queries:
+    - "Where is the primary workflow configured and what common mistakes break it?"
+
 # ── Context strategy ──────────────────────────────────────────────────────────
 # Controls how AI agents load this pack.
 # Tier 1 (always): loaded every session

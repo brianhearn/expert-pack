@@ -83,6 +83,41 @@ def render_authority_boundary(pack_type: str) -> str:
     return "\n".join(lines)
 
 
+def render_when_to_search(pack_type: str) -> str:
+    examples = {
+        "product": (
+            "Question asks about product-specific workflows, limits, config keys, or gotchas",
+            "General textbook questions or facts already provided in the prompt",
+            "Where is the main workflow configured and what gotchas apply?",
+        ),
+        "person": (
+            "Question asks about this person's recorded stories, opinions, relationships, or voice",
+            "General world knowledge unrelated to this person",
+            "What are this person's recorded views and stories on a key topic?",
+        ),
+        "process": (
+            "Question asks about phase order, entry/exit checks, decision gates, or common pitfalls",
+            "Unrelated processes or generic project-management definitions",
+            "What are the required steps and checks before moving past Phase 1?",
+        ),
+        "composite": (
+            "Question spans one or more constituent packs or depends on domain rules inside them",
+            "Topics outside every constituent pack's authority_boundary",
+            "Which constituent pack covers this workflow and what constraints apply?",
+        ),
+    }
+    sw, sk, ex = examples.get(pack_type, examples["product"])
+    return "\n".join([
+        "when_to_search:",
+        "  search_when:",
+        f'    - "{sw}"',
+        "  skip_when:",
+        f'    - "{sk}"',
+        "  example_queries:",
+        f'    - "{ex}"',
+    ])
+
+
 def find_repo_root(start: Path) -> Path:
     """Locate the directory containing tools/ and template/ (repo checkout or wheel install)."""
     p = start
@@ -166,6 +201,8 @@ freshness:
 
 {render_authority_boundary("person")}
 
+{render_when_to_search("person")}
+
 context:
   always:
     - overview.md
@@ -231,6 +268,8 @@ freshness:
   coverage_pct: 100
 
 {render_authority_boundary("process")}
+
+{render_when_to_search("process")}
 
 context:
   always:
@@ -308,6 +347,8 @@ packs:
     role: knowledge
 
 {render_authority_boundary("composite")}
+
+{render_when_to_search("composite")}
 
 conflicts:
   priority: [product, process]

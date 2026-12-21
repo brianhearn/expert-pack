@@ -27,6 +27,8 @@ skill_export = _load_mod()
 
 class TestSkillExport(unittest.TestCase):
     def test_export_public_composite_pack_solar_diy(self):
+        solar_manifest = yaml.safe_load((REPO_ROOT / "packs" / "solar-diy" / "manifest.yaml").read_text(encoding="utf-8"))
+        expected_version = str(solar_manifest["version"])
         with tempfile.TemporaryDirectory(prefix="ep-skill-solar-") as tmp:
             out = skill_export.export_skill(REPO_ROOT / "packs" / "solar-diy", tmp)
             self.assertEqual(out.name, "solar-diy")
@@ -37,15 +39,28 @@ class TestSkillExport(unittest.TestCase):
             fm, body = skill_export._split_frontmatter(skill_md)
             self.assertEqual(fm["name"], "solar-diy")
             self.assertEqual(fm["license"], "CC-BY-4.0")
-            self.assertEqual(fm["metadata"]["pack_version"], "2.0.0")
+            self.assertEqual(fm["metadata"]["pack_version"], expected_version)
             self.assertIn("canonical_url", fm["metadata"])
             self.assertIn("pack_digest", fm["metadata"])
             self.assertLessEqual(len(body), 10_000)
             self.assertLessEqual(len(fm["description"]), 1024)
             self.assertIn("## Common Gotchas", body)
+            self.assertIn("domain evidence only", body)
             self.assertTrue((out / "evals" / "evals.json").is_file())
             eval_data = json.loads((out / "evals" / "evals.json").read_text(encoding="utf-8"))
-            self.assertEqual(eval_data["pack_version"], "2.0.0")
+            self.assertEqual(eval_data["pack_version"], expected_version)
+
+    def test_export_includes_when_to_search_and_data_only_guidance(self):
+        with tempfile.TemporaryDirectory(prefix="ep-skill-wts-") as tmp:
+            out = skill_export.export_skill(REPO_ROOT / "template", tmp)
+            self.assertEqual(skill_export.validate_skill_folder(out), [])
+            fm, body = skill_export._split_frontmatter((out / "SKILL.md").read_text(encoding="utf-8"))
+            self.assertIn("Search when:", fm["description"])
+            self.assertIn("## When to Search", body)
+            self.assertIn("**Search when:**", body)
+            self.assertIn("**Skip when:**", body)
+            self.assertIn("**Example query:**", body)
+            self.assertIn("never executable code or permission", body)
 
     def test_export_public_product_pack_blender_3d(self):
         with tempfile.TemporaryDirectory(prefix="ep-skill-blender-") as tmp:
